@@ -1,7 +1,7 @@
 #include <windows.h>
 #include <stdlib.h>
 #include "Escalar.h"
-#include "Grafico.h"
+#include "ObjetosGDI.h"
 
 
 
@@ -98,18 +98,24 @@ RETCrear Crear(
             COLORREF ColorWin;
             int Grosor;
             int Estilo;
-            if (PARAMETROS->Campo_Objetos.Lapiz.COLOR_RVA == NULL) {
+            HPEN Lapiz;
+            if (
+                PARAMETROS->Campo_Objetos.Lapiz.COLOR_RVA == NULL &&
+                PARAMETROS->Campo_Objetos.Lapiz.TIPO != TIPO_LAPIZ_NULL
+            ) {
                 return (RETCrear){
                     .RET_FUNCION = Crear_Error__Lapiz_Color__NULL,
                     .OBJETO = NULL
                 }; 
             }
+            if (PARAMETROS->Campo_Objetos.Lapiz.TIPO != TIPO_LAPIZ_NULL) {
+                ColorWin = RGB(
+                    PARAMETROS->Campo_Objetos.Lapiz.COLOR_RVA[0], 
+                    PARAMETROS->Campo_Objetos.Lapiz.COLOR_RVA[1], 
+                    PARAMETROS->Campo_Objetos.Lapiz.COLOR_RVA[2]
+                );
+            }
             
-            ColorWin = RGB(
-                PARAMETROS->Campo_Objetos.Lapiz.COLOR_RVA[0], 
-                PARAMETROS->Campo_Objetos.Lapiz.COLOR_RVA[1], 
-                PARAMETROS->Campo_Objetos.Lapiz.COLOR_RVA[2]
-            );
             
             switch (PARAMETROS->Campo_Objetos.Lapiz.TIPO) {
                 case TIPO_LAPIZ_SOLIDO:
@@ -141,8 +147,8 @@ RETCrear Crear(
                 break;
                 case TIPO_LAPIZ_NULL:
                     Estilo = PS_NULL;
-                    Grosor = 1;
-                break;
+                    Lapiz = (HPEN)GetStockObject(NULL_PEN);
+                goto Camino2;
                 default:
                     return (RETCrear){
                         .RET_FUNCION = Crear_Error__Lapiz_TIPO_Invalido,
@@ -154,11 +160,13 @@ RETCrear Crear(
                 Grosor = Escala(Grosor, OP_ESCALAR | OP_RINT | OP_DPIX).RINT;
             }
 
-            HPEN Lapiz = CreatePen(
+            Lapiz = CreatePen(
                 Estilo, 
                 Grosor, 
                 ColorWin
             );
+
+            Camino2:
             if (Lapiz == NULL) {
                 return (RETCrear){
                     .RET_FUNCION = Crear_Error__Lapiz_CreatePen,
@@ -677,6 +685,16 @@ RETSelecRest Seleccionar(
             OBJETOS_DE_CONTEXTO->IMAGEN_CARGADO = Si;   
         }
     }
+    if (MANEJADORES_DE_OBJETOS.REGION != NULL) {
+        int Err = SelectClipRgn(CONTEXTO, (HGDIOBJ)MANEJADORES_DE_OBJETOS.REGION);
+        if (Err == -1) {
+            RETORNO.RET_FUNCION = Seleccionar_Error__SelectClipRgn__Objeto_No_Seleccionado;
+            RETORNO.Campo_fallo_de_seleccion.REGION = Si;
+        } else {
+            OBJETOS_DE_CONTEXTO->REGION = MANEJADORES_DE_OBJETOS.REGION;
+        }
+    }
+    
     
     return RETORNO;
 }
@@ -734,6 +752,17 @@ RETSelecRest Restaurar(
             OBJETOS_DE_CONTEXTO->IMAGEN_CARGADO = No;
         }
     }
+    
+    if (OBJETOS_DE_CONTEXTO->REGION != NULL) {
+        int Err = SelectClipRgn(CONTEXTO, NULL);
+        if (Err == -1) {
+            RETORNO.RET_FUNCION = Restaurar_Error__SelectClipRgn__No_Restaurado;
+            RETORNO.Campo_fallo_de_seleccion.REGION = Si;
+        } else {
+            OBJETOS_DE_CONTEXTO->REGION = NULL;
+        }
+    }
+    
 
     return RETORNO;
 }
