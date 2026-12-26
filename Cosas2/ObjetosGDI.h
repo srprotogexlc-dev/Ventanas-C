@@ -1,5 +1,5 @@
-#ifndef GRAFICO_H
-    #define GRAFICO_H
+#ifndef OBJETOS_GDI_H
+    #define OBJETOS_GDI_H
     #include "../Win/DefGeneral.h"
     #include "Manejadores.h"
 
@@ -56,10 +56,12 @@
 
         Seleccionar_Error__OBJETOS_DE_CONTEXTO__NULL = 1,
         Seleccionar_Error__SelectObject__Objeto_No_Seleccionado,
+        Seleccionar_Error__SelectClipRgn__Objeto_No_Seleccionado,
 
 
         Restaurar_Error__OBJETOS_DE_CONTEXTO__NULL = 1,
-        Restaurar_Error__SelectObject__No_Restaurado
+        Restaurar_Error__SelectObject__No_Restaurado,
+        Restaurar_Error__SelectClipRgn__No_Restaurado
     } GraficoAPIError;
 
     typedef struct {
@@ -71,6 +73,7 @@
         Bool_t FUENTE_CARGADO;
         MANEJADOR IMAGEN;
         Bool_t IMAGEN_CARGADO;
+        MANEJADOR REGION;
     } OBJETOS_CTX;
 
     #define OBJETO_PINCEL   0x01
@@ -248,6 +251,7 @@
             Bool_t LAPIZ;
             Bool_t FUENTE;
             Bool_t IMAGEN;
+            Bool_t REGION;
         } Campo_fallo_de_seleccion;
     } RETSelecRest;
 
@@ -256,6 +260,7 @@
         MANEJADOR LAPIZ; 
         MANEJADOR FUENTE;
         MANEJADOR IMAGEN;
+        MANEJADOR REGION;
     } mOBJETOS;
 
 
