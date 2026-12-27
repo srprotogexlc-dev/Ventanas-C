@@ -52,7 +52,7 @@
 
         InsertarNodo_Error__LISTA_DE_OBJETOS__NULL = 1,
         InsertarNodo_Error__GetProcessHeap__NULL,
-        InsertarNodo_ErrorNOFATAL__Fin_De_La_Lista,
+        InsertarNodo_ErrorNOFATAL__Inicio_De_La_Lista,
         InsertarNodo_Error__HeapAlloc__NULL,
 
 
@@ -88,7 +88,7 @@
         Bool_t FUENTE_CARGADO;
         MANEJADOR IMAGEN;
         Bool_t IMAGEN_CARGADO;
-        MANEJADOR REGION;
+        Bool_t REGION_CARGADO;
     } OBJETOS_CTX;
 
     #define OBJETO_PINCEL   0x01
