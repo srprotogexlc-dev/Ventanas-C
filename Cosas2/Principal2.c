@@ -461,19 +461,19 @@ LRESULT CALLBACK Procedimientos(
                 
                 RetElim = EliminarNodo(
                     &ListaEstilo,
+                    ListaEstilo_ColorDelimA
+                );
+                if (RetElim != 0) {
+                    DestroyWindow(HandleVentana);
+                }
+                RetElim = EliminarNodo(
+                    &ListaEstilo,
                     ListaEstilo_ColorDelimV
                 );
                 if (RetElim != 0) {
                     DestroyWindow(HandleVentana);
                 }
 
-                RetElim = EliminarNodo(
-                    &ListaEstilo,
-                    ListaEstilo_ColorDelimA
-                );
-                if (RetElim != 0) {
-                    DestroyWindow(HandleVentana);
-                }
             }
             { // Lista_1:
                 U8 RetElim = 0;
