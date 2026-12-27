@@ -173,7 +173,7 @@ U32 CrearLosObjetosDinamicos() {
     // Fuentes:
     parametros.OBJETO_A_CREAR = OBJETO_FUENTE;
     parametros.Campo_Objetos.Fuente.ESCALAR = ESCALAR_CON_DPI;
-    parametros.Campo_Objetos.Fuente.ALTURA = -18;
+    parametros.Campo_Objetos.Fuente.ALTURA = ALTURA_TEXTO;
     parametros.Campo_Objetos.Fuente.TIPO = Monospace__Lucida_Console;
     parametros.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_MEDIA;
     Ret = CrearExt(&parametros, &ListaEstilo);
@@ -189,7 +189,7 @@ U32 CrearLosObjetosDinamicos() {
     
     parametros.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_GRUESA;
     parametros.Campo_Objetos.Fuente.TIPO = Monospace__Consolas;
-    parametros.Campo_Objetos.Fuente.ALTURA = -20;
+    parametros.Campo_Objetos.Fuente.ALTURA = ALTURA_SIMB;
     Ret = CrearExt(&parametros, &ListaEstilo);
     if (Ret.RET_FUNCION_EXT != 0) {
         if (
@@ -268,7 +268,7 @@ U32 ActualizarObjetosConDPI() { // ListaEstilo:
     ZeroMemory(&parametros, sizeof(CREAR_PARAMS));
         parametros.OBJETO_A_CREAR = OBJETO_FUENTE;
         parametros.Campo_Objetos.Fuente.ESCALAR = ESCALAR_CON_DPI;
-        parametros.Campo_Objetos.Fuente.ALTURA = -18;
+        parametros.Campo_Objetos.Fuente.ALTURA = ALTURA_TEXTO;
         parametros.Campo_Objetos.Fuente.TIPO = Monospace__Lucida_Console;
         parametros.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_MEDIA;
         
@@ -299,7 +299,7 @@ U32 ActualizarObjetosConDPI() { // ListaEstilo:
         parametros.Campo_Objetos.Fuente.ESCALAR = ESCALAR_CON_DPI;
         parametros.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_GRUESA;
         parametros.Campo_Objetos.Fuente.TIPO = Monospace__Consolas;
-        parametros.Campo_Objetos.Fuente.ALTURA = -20;
+        parametros.Campo_Objetos.Fuente.ALTURA = ALTURA_SIMB;
 
         RetCrear = Crear(&parametros);
         if (RetCrear.RET_FUNCION != 0) {
