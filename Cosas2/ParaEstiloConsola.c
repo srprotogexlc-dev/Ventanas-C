@@ -8,6 +8,10 @@
 #include "DefPrincipal.h"
 
 typedef enum {
+    // FxxxxEEOO
+    // F = Función Globalizador del fallo.
+    // E = Función Especifica o Especifico del fallo.
+    // O = Operación del fallo.
     // FUNCION: CrearLosObjetosDinamicos(...):
         F1_CrearExt_1 = 100000001,
         F1_CrearExt_2,
@@ -19,11 +23,17 @@ typedef enum {
         F1_CrearExt_8,
     // FUNCION: ActualizarObjetosConDPI(...):
         F2_Crear_1 = 200000001,
-        F2_Crear_2,
-        F2_Crear_3,
-        F2_Crear_4,
         F2_SobreescribirNodo_1,
         F2_DeleteObject_1,
+        F2_Crear_2,
+        F2_SobreescribirNodo_2,
+        F2_DeleteObject_2,
+        F2_Crear_3,
+        F2_SobreescribirNodo_3,
+        F2_DeleteObject_3,
+        F2_Crear_4,
+        F2_SobreescribirNodo_4,
+        F2_DeleteObject_4,
     // FUNCION: DibujarBarraSuperior(...):
         // Fondo de la barra superior
         F3_LeerNodo_1 = 300000001,
@@ -195,104 +205,124 @@ U32 CrearLosObjetosDinamicos() {
 }
 
 U32 ActualizarObjetosConDPI() { // ListaEstilo: 
-    CREAR_PARAMS parametros[3] = {0};
-    LISTA_OBJ Nuevos[4] = {0};
     RETCrear RetCrear;
     RETSobreesc RetSob;
-
-    parametros[0].OBJETO_A_CREAR = OBJETO_LAPIZ;
-    parametros[0].Campo_Objetos.Lapiz.COLOR_RVA = TextoDelimV;
-    parametros[0].Campo_Objetos.Lapiz.ESCALAR = ESCALAR_CON_DPI;
-    parametros[0].Campo_Objetos.Lapiz.GROSOR = 1;
-    parametros[0].Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
-
-    parametros[1].OBJETO_A_CREAR = OBJETO_LAPIZ;
-    parametros[1].Campo_Objetos.Lapiz.COLOR_RVA = ColorRVA(5, 5, 5);
-    parametros[1].Campo_Objetos.Lapiz.ESCALAR = ESCALAR_CON_DPI;
-    parametros[1].Campo_Objetos.Lapiz.GROSOR = 8;
-    parametros[1].Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
-
-    parametros[2].OBJETO_A_CREAR = OBJETO_FUENTE;
-    parametros[2].Campo_Objetos.Fuente.ESCALAR = ESCALAR_CON_DPI;
-    parametros[2].Campo_Objetos.Fuente.ALTURA = -18;
-    parametros[2].Campo_Objetos.Fuente.TIPO = Monospace__Lucida_Console;
-    parametros[2].Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_MEDIA;
     
-
-    RetCrear = Crear((parametros + 0));
-    if (RetCrear.RET_FUNCION != 0) {
-        return F2_Crear_1+((RetCrear.RET_FUNCION)*100);
-    } else {
-        Nuevos[0].TIPO_OBJETO = OBJETO_LAPIZ;
-        Nuevos[0].OBJETO = RetCrear.OBJETO;
-        Nuevos[0].TIPO = TIPO_LAPIZ_SOLIDO;
-    }
-    RetCrear = Crear((parametros + 1));
-    if (RetCrear.RET_FUNCION != 0) {
-        DeleteObject(Nuevos[0].OBJETO);
-        return F2_Crear_2+((RetCrear.RET_FUNCION)*100);
-    } else {
-        Nuevos[1].TIPO_OBJETO = OBJETO_LAPIZ;
-        Nuevos[1].OBJETO = RetCrear.OBJETO;
-        Nuevos[1].TIPO = TIPO_LAPIZ_SOLIDO;
-    }
-    RetCrear = Crear((parametros + 2));
-    if (RetCrear.RET_FUNCION != 0) {
-        DeleteObject(Nuevos[0].OBJETO);
-        DeleteObject(Nuevos[1].OBJETO);
-        return F2_Crear_3+((RetCrear.RET_FUNCION)*100);
-    } else {
-        Nuevos[2].TIPO_OBJETO = OBJETO_FUENTE;
-        Nuevos[2].OBJETO = RetCrear.OBJETO;
-        Nuevos[2].TIPO = Monospace__Lucida_Console;
-    }
-
+    CREAR_PARAMS parametros = {0};
+        parametros.OBJETO_A_CREAR = OBJETO_LAPIZ;
+        parametros.Campo_Objetos.Lapiz.COLOR_RVA = TextoDelimV;
+        parametros.Campo_Objetos.Lapiz.ESCALAR = ESCALAR_CON_DPI;
+        parametros.Campo_Objetos.Lapiz.GROSOR = 1;
+        parametros.Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
         
-    parametros[2].OBJETO_A_CREAR = OBJETO_FUENTE;
-    parametros[2].Campo_Objetos.Fuente.ESCALAR = ESCALAR_CON_DPI;
-    parametros[2].Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_GRUESA;
-    parametros[2].Campo_Objetos.Fuente.TIPO = Monospace__Consolas;
-    parametros[2].Campo_Objetos.Fuente.ALTURA = -20;
-    
-    
-    RetCrear = Crear((parametros + 2));
-    if (RetCrear.RET_FUNCION != 0) {
-        DeleteObject(Nuevos[0].OBJETO);
-        DeleteObject(Nuevos[1].OBJETO);
-        DeleteObject(Nuevos[2].OBJETO);
-        return F2_Crear_4+((RetCrear.RET_FUNCION)*100);
-    } else {
-        Nuevos[3].TIPO_OBJETO = OBJETO_FUENTE;
-        Nuevos[3].OBJETO = RetCrear.OBJETO;
-        Nuevos[3].TIPO = Monospace__Consolas;
-    }
+        RetCrear = Crear(&parametros);
+        if (RetCrear.RET_FUNCION != 0) {
+            return F2_Crear_1+((RetCrear.RET_FUNCION)*100);
+        }
 
-
-    for (U8 i = 0; i < 4; ++i) {
         RetSob = SobreescribirNodo(
-            &ListaEstilo, Nuevos[i], ListaEstilo_LapizDelim+i
+            &ListaEstilo,
+            (LISTA_OBJ){
+                .OBJETO = RetCrear.OBJETO,
+                .TIPO_OBJETO = OBJETO_LAPIZ,
+                .TIPO = TIPO_LAPIZ_SOLIDO
+            },
+            ListaEstilo_LapizDelim
         );
         if (RetSob.RET_FUNCION != 0) {
-            return (F2_SobreescribirNodo_1+i)+((RetSob.RET_FUNCION)*100);
+            return F2_SobreescribirNodo_1+((RetSob.RET_FUNCION)*100);
         } else {
-            WINBOOL ErrDelete = TRUE;
-            if (RetSob.NODO_ANTERIOR.TIPO_OBJETO == OBJETO_LAPIZ) {
-                if (RetSob.NODO_ANTERIOR.TIPO != TIPO_LAPIZ_NULL) {
-                    ErrDelete = DeleteObject(RetSob.NODO_ANTERIOR.OBJETO);
-                }
-            } else if (RetSob.NODO_ANTERIOR.TIPO_OBJETO == OBJETO_PINCEL) {
-                if (RetSob.NODO_ANTERIOR.TIPO != TIPO_PINCEL_TRAMO_NULL) {
-                    ErrDelete = DeleteObject(RetSob.NODO_ANTERIOR.OBJETO);
-                }
-            } else {
-                ErrDelete = DeleteObject(RetSob.NODO_ANTERIOR.OBJETO);
-            }
-            if (ErrDelete == FALSE) {
-                return (F2_DeleteObject_1+i);
+            if (DeleteObject(RetSob.NODO_ANTERIOR.OBJETO) == FALSE) {
+                return F2_DeleteObject_1;
             }
         }
-    }
 
+    ZeroMemory(&parametros, sizeof(CREAR_PARAMS));
+        parametros.OBJETO_A_CREAR = OBJETO_LAPIZ;
+        parametros.Campo_Objetos.Lapiz.COLOR_RVA = ColorRVA(5, 5, 5);
+        parametros.Campo_Objetos.Lapiz.ESCALAR = ESCALAR_CON_DPI;
+        parametros.Campo_Objetos.Lapiz.GROSOR = 8;
+        parametros.Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
+
+        RetCrear = Crear(&parametros);
+        if (RetCrear.RET_FUNCION != 0) {
+            return F2_Crear_2+((RetCrear.RET_FUNCION)*100);
+        }
+
+        RetSob = SobreescribirNodo(
+            &ListaEstilo,
+            (LISTA_OBJ){
+                .OBJETO = RetCrear.OBJETO,
+                .TIPO_OBJETO = OBJETO_LAPIZ,
+                .TIPO = TIPO_LAPIZ_SOLIDO
+            },
+            ListaEstilo_LapizBorde
+        );
+        if (RetSob.RET_FUNCION != 0) {
+            return F2_SobreescribirNodo_2+((RetSob.RET_FUNCION)*100);
+        } else {
+            if (DeleteObject(RetSob.NODO_ANTERIOR.OBJETO) == FALSE) {
+                return F2_DeleteObject_2;
+            }
+        }
+    ZeroMemory(&parametros, sizeof(CREAR_PARAMS));
+        parametros.OBJETO_A_CREAR = OBJETO_FUENTE;
+        parametros.Campo_Objetos.Fuente.ESCALAR = ESCALAR_CON_DPI;
+        parametros.Campo_Objetos.Fuente.ALTURA = -18;
+        parametros.Campo_Objetos.Fuente.TIPO = Monospace__Lucida_Console;
+        parametros.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_MEDIA;
+        
+        RetCrear = Crear(&parametros);
+        if (RetCrear.RET_FUNCION != 0) {
+            return F2_Crear_3+((RetCrear.RET_FUNCION)*100);
+        }
+        
+        RetSob = SobreescribirNodo(
+            &ListaEstilo,
+            (LISTA_OBJ){
+                .OBJETO = RetCrear.OBJETO,
+                .TIPO_OBJETO = OBJETO_FUENTE,
+                .TIPO = Monospace__Lucida_Console
+            },
+            ListaEstilo_FuenteTexto
+        );
+        if (RetSob.RET_FUNCION != 0) {
+            return F2_SobreescribirNodo_3+((RetSob.RET_FUNCION)*100);
+        } else {
+            if (DeleteObject(RetSob.NODO_ANTERIOR.OBJETO) == FALSE) {
+                return F2_DeleteObject_3;
+            }
+        }
+        
+    ZeroMemory(&parametros, sizeof(CREAR_PARAMS)); 
+        parametros.OBJETO_A_CREAR = OBJETO_FUENTE;
+        parametros.Campo_Objetos.Fuente.ESCALAR = ESCALAR_CON_DPI;
+        parametros.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_GRUESA;
+        parametros.Campo_Objetos.Fuente.TIPO = Monospace__Consolas;
+        parametros.Campo_Objetos.Fuente.ALTURA = -20;
+
+        RetCrear = Crear(&parametros);
+        if (RetCrear.RET_FUNCION != 0) {
+            return F2_Crear_4+((RetCrear.RET_FUNCION)*100);
+        }
+
+        RetSob = SobreescribirNodo(
+            &ListaEstilo,
+            (LISTA_OBJ){
+                .OBJETO = RetCrear.OBJETO,
+                .TIPO_OBJETO = OBJETO_FUENTE,
+                .TIPO = Monospace__Consolas
+            },
+            ListaEstilo_FuenteSimb
+        );
+        if (RetSob.RET_FUNCION != 0) {
+            return F2_SobreescribirNodo_4+((RetSob.RET_FUNCION)*100);
+        } else {
+            if (DeleteObject(RetSob.NODO_ANTERIOR.OBJETO) == FALSE) {
+                return F2_DeleteObject_4;
+            }
+        }
+    
     return 0;
 }
 
