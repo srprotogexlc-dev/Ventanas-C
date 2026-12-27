@@ -3,8 +3,6 @@
     #include "../Win/DefGeneral.h"
     #include "Manejadores.h"
 
-    #define ColorRVA(Rojo, Verde, Azul) (U8[3]){(U8)Rojo, (U8)Verde, (U8)Azul}
-
     typedef enum {
         Crear_Error__Puntero_Estructura__NULL = 1,
         Crear_Error__Objeto_Invalido,
@@ -44,8 +42,24 @@
         CrearExt_Error__Funcion_Crear_Error,
 
 
-        LeerListaObjetos_Error__LISTA_DE_OBJETOS__NULL = 1,
-        LeerListaObjetos_ErrorNOFATAL__Fuera_De_Indice,
+        LeerNodo_Error__LISTA_DE_OBJETOS__NULL = 1,
+        LeerNodo_ErrorNOFATAL__Fuera_De_Indice,
+
+
+        SobreescribirNodo_Error__LISTA_DE_OBJETOS__NULL = 1,
+        SobreescribirNodo_Error__Fin_De_La_Lista,
+
+
+        InsertarNodo_Error__LISTA_DE_OBJETOS__NULL = 1,
+        InsertarNodo_Error__GetProcessHeap__NULL,
+        InsertarNodo_ErrorNOFATAL__Fin_De_La_Lista,
+        InsertarNodo_Error__HeapAlloc__NULL,
+
+
+        EliminarNodo_Error__LISTA_DE_OBJETOS__NULL = 1,
+        EliminarNodo_Error__GetProcessHeap__NULL,
+        EliminarNodo_ErrorNOFATAL__Fin_De_La_Lista,
+        EliminarNodo_Error__HeapFree,
 
 
         BorrarLista_Error__LISTA_DE_OBJETOS__NULL = 1,
@@ -169,13 +183,16 @@
         #define MODO_REGION_ALTERNADO    0x00
         #define MODO_REGION_GIRO         0x01
 
+    #define TIPO_NINGUNO 0xff
+
 
     typedef struct {
         MANEJADOR OBJETO;
         void *Siguiente;
         U8 TIPO;
-        Bool_t ES_DEL_SISTEMA;
+        U8 TIPO_OBJETO;
     } LISTA_OBJ;
+
     typedef struct {
         U8 TIPO;
         U8 *COLOR_RVA;
@@ -273,8 +290,25 @@
         LISTA_OBJ **LISTA_DE_OBJETOS
     );
 
-    RETLeerLista LeerListaObjetos(
+    RETLeerLista LeerNodo(
         LISTA_OBJ *LISTA_DE_OBJETOS,
+        size_t INDICE
+    );
+
+    U8 SobreescribirNodo(
+        LISTA_OBJ **LISTA_DE_OBJETOS,
+        LISTA_OBJ NUEVO,
+        size_t INDICE
+    );
+
+    U8 InsertarNodo(
+        LISTA_OBJ **LISTA_DE_OBJETOS,
+        LISTA_OBJ NUEVO,
+        size_t INDICE
+    );
+    
+    U8 EliminarNodo(
+        LISTA_OBJ **LISTA_DE_OBJETOS,
         size_t INDICE
     );
 
