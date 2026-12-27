@@ -72,7 +72,7 @@ int WinMain(
     HWND Ventana = CreateWindowExA(
         0,
         "VNT1",
-        NULL,
+        "ArchNovel Facilities",
         WS_POPUP,
         0,
         0,
