@@ -162,3 +162,73 @@ U8 DibujarCirculoExt(
 
     return 0;
 }
+
+U8 TextoVNT(
+    MANEJADOR CONTEXTO,
+    char* TEXTO,
+    COORD_INT POSICION,
+    Bool_t ESCALAR,
+    U8 *COLOR_RVA,
+    Bool_t TRANSPARENCIA
+) {
+    if (TEXTO == NULL) {
+        return TextoVNT_Error__TEXTO__NULL;
+    }
+    if (COLOR_RVA == NULL) {
+        return TextoVNT_Error__Color__NULL;
+    }
+
+    COLORREF ColorWin;
+    COLORREF ColorAnterior;
+    int ModoAnterior = 0;
+    
+    
+    ColorWin = RGB(
+        COLOR_RVA[0],
+        COLOR_RVA[1],
+        COLOR_RVA[2]
+    );
+    ColorAnterior = SetTextColor((HDC)CONTEXTO, ColorWin);
+    if (ColorAnterior == CLR_INVALID) {
+        return TextoVNT_Error__SetTextColor;
+    }
+    
+    if (TRANSPARENCIA == Si) {
+        ModoAnterior = SetBkMode((HDC)CONTEXTO, TRANSPARENT);
+    } else {
+        ModoAnterior = SetBkMode((HDC)CONTEXTO, OPAQUE);
+    }
+    if (ModoAnterior == 0) {
+        SetTextColor((HDC)CONTEXTO, ColorAnterior);
+        return TextoVNT_Error__SetBkMode;
+    }
+
+    if (ESCALAR == Si) {
+        POSICION.X = Escala(POSICION.X, OP_ESCALAR | OP_DPIX | OP_RINT).RINT;
+        POSICION.Y = Escala(POSICION.Y, OP_ESCALAR | OP_DPIY | OP_RINT).RINT;
+    }
+
+    size_t i = 0;
+    while (TEXTO[i] != '\0') {
+        ++i;
+    }
+
+    if (
+        TextOutA(
+            (HDC)CONTEXTO,
+            POSICION.X,
+            POSICION.Y,
+            TEXTO,
+            i
+        )==FALSE
+    ) {
+        SetBkMode((HDC)CONTEXTO, ModoAnterior);
+        SetTextColor((HDC)CONTEXTO, ColorAnterior);
+        return TextoVNT_Error__TextOut;
+    }
+
+    SetBkMode((HDC)CONTEXTO, ModoAnterior);
+    SetTextColor((HDC)CONTEXTO, ColorAnterior);
+
+    return 0;
+}
