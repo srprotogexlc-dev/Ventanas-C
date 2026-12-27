@@ -11,6 +11,8 @@
 #define LARGO_VNT 820
 #define REDONDEADO 35
 
+#define ESCALAR_CON_DPI Si
+
 COORD_INT const Punto1VNT = {
     .X = 2-1,
     .Y = 2-1
@@ -55,8 +57,8 @@ LISTA_OBJ *Lista_1 = NULL;
 
 #define DelimV  ColorRVA(0, 230, 50)
 #define DelimA  ColorRVA(0, 50, 230)
-#define TextoV  RGB(0, 230, 50)
-#define TextoA  RGB(0, 50, 230)
+#define TextoV  ColorRVA(0, 230, 50)
+#define TextoA  ColorRVA(0, 50, 230)
 
 LRESULT CALLBACK Procedimientos(
     HWND HandleVentana,
@@ -74,14 +76,14 @@ void Estilo(
     Bool_t VERDE
 ) {
     if (VERDE == Si) {
-        ColorPnlSup = LeerListaObjetos(ListaEstilo, ListaEstilo_ColorBarraV).Lista.OBJETO;
-        ColorFnd = LeerListaObjetos(ListaEstilo, ListaEstilo_ColorFondoV).Lista.OBJETO;
-        LapizDelim = LeerListaObjetos(ListaEstilo, ListaEstilo_ColorDelimV).Lista.OBJETO;
+        ColorPnlSup = LeerNodo(ListaEstilo, ListaEstilo_ColorBarraV).Lista.OBJETO;
+        ColorFnd = LeerNodo(ListaEstilo, ListaEstilo_ColorFondoV).Lista.OBJETO;
+        LapizDelim = LeerNodo(ListaEstilo, ListaEstilo_ColorDelimV).Lista.OBJETO;
         ESTILO_VERDE = Si;
     } else {
-        ColorPnlSup = LeerListaObjetos(ListaEstilo, ListaEstilo_ColorBarraA).Lista.OBJETO;
-        ColorFnd = LeerListaObjetos(ListaEstilo, ListaEstilo_ColorFondoA).Lista.OBJETO;
-        LapizDelim = LeerListaObjetos(ListaEstilo, ListaEstilo_ColorDelimA).Lista.OBJETO;
+        ColorPnlSup = LeerNodo(ListaEstilo, ListaEstilo_ColorBarraA).Lista.OBJETO;
+        ColorFnd = LeerNodo(ListaEstilo, ListaEstilo_ColorFondoA).Lista.OBJETO;
+        LapizDelim = LeerNodo(ListaEstilo, ListaEstilo_ColorDelimA).Lista.OBJETO;
         ESTILO_VERDE = No;
     }
 }
@@ -158,16 +160,15 @@ int WinMain(
     }
 
     {
-        MMANEJADOR mVentana = (MANEJADOR)Ventana;
         ESCALAR_VNT_PARAMS params = {0};
         params.POS_X = 130;
         params.POS_Y = 80;
         params.TAM_X = LARGO_VNT;
         params.TAM_Y = ALTO_VNT;
-        params.REDONDEAR_ESQUINAS = Si;
-        params.INICIALIZAR_DPI = Si;
+        params.REDONDEAR_ESQUINAS = ESCALAR_CON_DPI;
+        params.INICIALIZAR_DPI = ESCALAR_CON_DPI;
         params.EN_PROCEDIMIENTOS_DE_VNT__WM_DPICHANGED = No;
-        params.MANEJADOR_DE_VNT = mVentana;
+        params.MANEJADOR_DE_VNT = Ventana;
         params.Campo_redondeo.ALTO_DE_LA_ELIPSE = REDONDEADO;
         params.Campo_redondeo.ANCHO_DE_LA_ELIPSE = REDONDEADO;
     
@@ -297,7 +298,7 @@ int WinMain(
         // DELIMITADORES:
         parametros.OBJETO_A_CREAR = OBJETO_LAPIZ;
         parametros.Campo_Objetos.Lapiz.COLOR_RVA = DelimV;
-        parametros.Campo_Objetos.Lapiz.ESCALAR = Si;
+        parametros.Campo_Objetos.Lapiz.ESCALAR = ESCALAR_CON_DPI;
         parametros.Campo_Objetos.Lapiz.GROSOR = 1;
         parametros.Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
         Ret = CrearExt(&parametros, &ListaEstilo);
@@ -314,13 +315,7 @@ int WinMain(
             return Ret.RET_Crear.RET_FUNCION;
         }
 
-        ZeroMemory(&parametros, sizeof(CREAR_PARAMS));
-
-        parametros.OBJETO_A_CREAR = OBJETO_LAPIZ;
         parametros.Campo_Objetos.Lapiz.COLOR_RVA = DelimA;
-        parametros.Campo_Objetos.Lapiz.ESCALAR = Si;
-        parametros.Campo_Objetos.Lapiz.GROSOR = 1;
-        parametros.Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
         Ret = CrearExt(&parametros, &ListaEstilo);
         if (Ret.RET_FUNCION_EXT != 0) {
             if (
@@ -402,8 +397,8 @@ LRESULT CALLBACK Procedimientos(
         case WM_DPICHANGED: {
             ESCALAR_VNT_PARAMS params = {
                 .MANEJADOR_DE_VNT = (MANEJADOR)HandleVentana,
-                .INICIALIZAR_DPI = Si,
-                .REDONDEAR_ESQUINAS = Si,
+                .INICIALIZAR_DPI = ESCALAR_CON_DPI,
+                .REDONDEAR_ESQUINAS = ESCALAR_CON_DPI,
                 .Campo_redondeo.ALTO_DE_LA_ELIPSE = REDONDEADO,
                 .Campo_redondeo.ANCHO_DE_LA_ELIPSE = REDONDEADO,
                 .EN_PROCEDIMIENTOS_DE_VNT__WM_DPICHANGED = Si,
@@ -428,6 +423,109 @@ LRESULT CALLBACK Procedimientos(
                 DestroyWindow(HandleVentana);
                 return 0;
             }
+
+            // RESTAURAR OBJETOS DPI:
+            { // ListaEstilo: 
+                CREAR_PARAMS parametros = {0};
+                RETCrearExt Ret;
+                U8 RetElim;
+                parametros.OBJETO_A_CREAR = OBJETO_LAPIZ;
+                parametros.Campo_Objetos.Lapiz.COLOR_RVA = DelimV;
+                parametros.Campo_Objetos.Lapiz.ESCALAR = ESCALAR_CON_DPI;
+                parametros.Campo_Objetos.Lapiz.GROSOR = 1;
+                parametros.Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
+                Ret = CrearExt(&parametros, &ListaEstilo);
+                if (Ret.RET_FUNCION_EXT != 0) {
+                    if (
+                        Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
+                        Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
+                    ) {
+                        DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
+                    }
+                    DestroyWindow(HandleVentana);
+                    return 1;
+                }
+
+                parametros.Campo_Objetos.Lapiz.COLOR_RVA = DelimA;
+                Ret = CrearExt(&parametros, &ListaEstilo);
+                if (Ret.RET_FUNCION_EXT != 0) {
+                    if (
+                        Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
+                        Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
+                    ) {
+                        DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
+                    }
+                    DestroyWindow(HandleVentana);
+                    return 1;
+                }
+                
+                RetElim = EliminarNodo(
+                    &ListaEstilo,
+                    ListaEstilo_ColorDelimV
+                );
+                if (RetElim != 0) {
+                    DestroyWindow(HandleVentana);
+                }
+
+                RetElim = EliminarNodo(
+                    &ListaEstilo,
+                    ListaEstilo_ColorDelimA
+                );
+                if (RetElim != 0) {
+                    DestroyWindow(HandleVentana);
+                }
+            }
+            { // Lista_1:
+                U8 RetElim = 0;
+                RetElim = BorrarLista(&Lista_1);
+                if (RetElim != 0) {
+                    DestroyWindow(HandleVentana);
+                }
+
+                CREAR_PARAMS params = {0};
+                RETCrearExt Ret;
+
+                // BORDE
+                params.OBJETO_A_CREAR = OBJETO_LAPIZ;
+                params.Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
+                params.Campo_Objetos.Lapiz.GROSOR = 8;
+                params.Campo_Objetos.Lapiz.ESCALAR = ESCALAR_CON_DPI;
+
+                params.Campo_Objetos.Lapiz.COLOR_RVA = ColorRVA(5, 5, 5);
+                Ret = CrearExt(&params, &Lista_1);
+                if (Ret.RET_FUNCION_EXT != 0) {
+                    if (
+                        Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
+                        Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
+                    ) {
+                        DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
+                    }
+                    DestroyWindow(HandleVentana);
+                    return 1;
+                }
+
+                ZeroMemory(&params, sizeof(CREAR_PARAMS));
+
+                // FUENTES
+                params.OBJETO_A_CREAR = OBJETO_FUENTE;
+                params.Campo_Objetos.Fuente.ESCALAR = ESCALAR_CON_DPI;
+                params.Campo_Objetos.Fuente.ALTURA = -18;
+                params.Campo_Objetos.Fuente.TIPO = Monospace__Lucida_Console;
+                params.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_MEDIA;
+                Ret = CrearExt(&params, &Lista_1);
+                if (Ret.RET_FUNCION_EXT != 0) {
+                    DestroyWindow(HandleVentana);
+                    return 1;
+                }
+                
+                params.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_GRUESA;
+                Ret = CrearExt(&params, &Lista_1);
+                if (Ret.RET_FUNCION_EXT != 0) {
+                    DestroyWindow(HandleVentana);
+                    return 1;
+                }
+            }
+
         } return 0;
         
         case WM_PAINT: {
@@ -488,7 +586,7 @@ LRESULT CALLBACK Procedimientos(
                         params.OBJETO_A_CREAR = OBJETO_LAPIZ;
                         params.Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
                         params.Campo_Objetos.Lapiz.GROSOR = 8;
-                        params.Campo_Objetos.Lapiz.ESCALAR = Si;
+                        params.Campo_Objetos.Lapiz.ESCALAR = ESCALAR_CON_DPI;
 
                         params.Campo_Objetos.Lapiz.COLOR_RVA = ColorRVA(5, 5, 5);
                         Ret = CrearExt(&params, &Lista_1);
@@ -509,7 +607,7 @@ LRESULT CALLBACK Procedimientos(
 
                         // FUENTES
                         params.OBJETO_A_CREAR = OBJETO_FUENTE;
-                        params.Campo_Objetos.Fuente.ESCALAR = Si;
+                        params.Campo_Objetos.Fuente.ESCALAR = ESCALAR_CON_DPI;
                         params.Campo_Objetos.Fuente.ALTURA = -18;
                         params.Campo_Objetos.Fuente.TIPO = Monospace__Lucida_Console;
                         params.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_MEDIA;
@@ -547,14 +645,14 @@ LRESULT CALLBACK Procedimientos(
 
 
                         { // Texto:
-                            SetBkMode(contexto, TRANSPARENT);
+                            U8 *Color_rva;
                             if (ESTILO_VERDE == Si) {
-                                SetTextColor(contexto, TextoV);
+                                Color_rva = TextoV;
                             } else {
-                                SetTextColor(contexto, TextoA);
+                                Color_rva = TextoA;
                             }
 
-                            Manejadores_de_objetos.FUENTE = LeerListaObjetos(Lista_1, Lista_1_Fuente_Txt).Lista.OBJETO;
+                            Manejadores_de_objetos.FUENTE = LeerNodo(Lista_1, Lista_1_Fuente_Txt).Lista.OBJETO;
                             Ret = Seleccionar(
                                 (MANEJADOR)contexto,
                                 Manejadores_de_objetos,
@@ -566,33 +664,16 @@ LRESULT CALLBACK Procedimientos(
                                 return 0;
                             }
 
-                            TextOutA(
+                            TextoVNT(
                                 contexto,
-                                Escala(POS_X_TITULO, OP_ESCALAR | OP_DPIX | OP_RINT).RINT,
-                                Escala(POS_Y_TITULO, OP_ESCALAR | OP_DPIY | OP_RINT).RINT,
                                 "ArchNovel Facilities",
-                                sizeof("ArchNovel Facilities")-1
+                                (COORD_INT){POS_X_TITULO, POS_Y_TITULO},
+                                ESCALAR_CON_DPI,
+                                Color_rva,
+                                Si
                             );
 
-                            if (ESTILO_VERDE) {
-                                TextOutA(
-                                    contexto,
-                                    Escala(POS_X_TITULO+400, OP_ESCALAR | OP_DPIX | OP_RINT).RINT,
-                                    Escala(POS_Y_TITULO, OP_ESCALAR | OP_DPIY | OP_RINT).RINT,
-                                    "Verde: Si",
-                                    sizeof("Verde: Si")-1
-                                );
-                            } else {
-                                TextOutA(
-                                    contexto,
-                                    Escala(POS_X_TITULO+400, OP_ESCALAR | OP_DPIX | OP_RINT).RINT,
-                                    Escala(POS_Y_TITULO, OP_ESCALAR | OP_DPIY | OP_RINT).RINT,
-                                    "Verde: No",
-                                    sizeof("Verde: No")-1
-                                );
-                            }
-
-                            Manejadores_de_objetos.FUENTE = LeerListaObjetos(Lista_1, Lista_1_Fuente_Simb).Lista.OBJETO;
+                            Manejadores_de_objetos.FUENTE = LeerNodo(Lista_1, Lista_1_Fuente_Simb).Lista.OBJETO;
                             Ret = Seleccionar(
                                 (MANEJADOR)contexto,
                                 Manejadores_de_objetos,
@@ -604,20 +685,22 @@ LRESULT CALLBACK Procedimientos(
                                 return 0;
                             }
 
-                            TextOutA(
+                            TextoVNT(
                                 contexto,
-                                Escala(POS_X_MINIMIZAR_TXT, OP_ESCALAR | OP_DPIX | OP_RINT).RINT,
-                                Escala(POS_Y_MINIMIZAR_TXT, OP_ESCALAR | OP_DPIY | OP_RINT).RINT,
                                 "_",
-                                sizeof("_")-1
+                                (COORD_INT){BOTON_MINIMIZAR_X, BOTON_MINIMIZAR_Y},
+                                ESCALAR_CON_DPI,
+                                Color_rva,
+                                Si
                             );
 
-                            TextOutA(
+                            TextoVNT(
                                 contexto,
-                                Escala(POS_X_CERRAR_TXT, OP_ESCALAR | OP_DPIX | OP_RINT).RINT,
-                                Escala(POS_Y_CERRAR_TXT, OP_ESCALAR | OP_DPIY | OP_RINT).RINT,
                                 "X",
-                                sizeof("X")-1
+                                (COORD_INT){BOTON_CERRAR_X, BOTON_CERRAR_Y},
+                                ESCALAR_CON_DPI,
+                                Color_rva,
+                                Si
                             );
                         }
 
@@ -639,27 +722,27 @@ LRESULT CALLBACK Procedimientos(
                                 contexto, 
                                 (COORD_INT){0, ALTO_AREA_PANEL_SUP}, 
                                 (COORD_INT){LARGO_AREA_PANEL_SUP, ALTO_AREA_PANEL_SUP},
-                                Si 
+                                ESCALAR_CON_DPI
                             );
                             
                             DibujarLinea(
                                 contexto, 
                                 (COORD_INT){BOTON_MINIMIZAR_X, 0}, 
                                 (COORD_INT){BOTON_MINIMIZAR_X, BOTON_MINIMIZAR_Y},
-                                Si 
+                                ESCALAR_CON_DPI
                             );
                             
                             DibujarLinea(
                                 contexto, 
                                 (COORD_INT){BOTON_CERRAR_X, 0}, 
                                 (COORD_INT){BOTON_CERRAR_X, BOTON_CERRAR_Y},
-                                Si
+                                ESCALAR_CON_DPI
                             );
 
                         }
                         { // Borde redondeado:
-                            Manejadores_de_objetos.PINCEL = LeerListaObjetos(ListaEstilo, ListaEstilo_PINCEL_NULL).Lista.OBJETO;
-                            Manejadores_de_objetos.LAPIZ  = LeerListaObjetos(Lista_1, Lista_1_Borde).Lista.OBJETO;
+                            Manejadores_de_objetos.PINCEL = LeerNodo(ListaEstilo, ListaEstilo_PINCEL_NULL).Lista.OBJETO;
+                            Manejadores_de_objetos.LAPIZ  = LeerNodo(Lista_1, Lista_1_Borde).Lista.OBJETO;
                             Ret = Seleccionar(
                                 (MANEJADOR)contexto,
                                 Manejadores_de_objetos,
@@ -676,7 +759,7 @@ LRESULT CALLBACK Procedimientos(
                                 (COORD_INT){Punto1VNT.X, Punto1VNT.Y},
                                 (COORD_INT){Punto2VNT.X, Punto2VNT.Y},
                                 REDONDEADO, REDONDEADO,
-                                Si
+                                ESCALAR_CON_DPI
                             );
                         }
 
@@ -697,10 +780,14 @@ LRESULT CALLBACK Procedimientos(
         case WM_SETCURSOR: {
 
             RETCursor retorno = {0};
+            U8 Bandera = OPCursor_OBTENER_INFO_POS;
+
+            if (ESCALAR_CON_DPI) {
+                Bandera |= OPCursor_POS_LOGICA_VNT;
+            }
 
             retorno = Cursor(
-                OPCursor_OBTENER_INFO_POS | 
-                OPCursor_POS_LOGICA_VNT, 
+                Bandera, 
                 (MANEJADOR)HandleVentana, 
                 0
             );
