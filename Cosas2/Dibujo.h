@@ -22,7 +22,14 @@
         DibujarCirculoExt_Error__Arc = 1,
         DibujarCirculoExr_Error__Pie,
         DibujarCirculoExt_Error__Chord,
-        DibujarCirculoExt_Error__BANDERA_OP__Argumento_Invalido
+        DibujarCirculoExt_Error__BANDERA_OP__Argumento_Invalido,
+
+
+        TextoVNT_Error__TEXTO__NULL = 1,
+        TextoVNT_Error__SetBkMode,
+        TextoVNT_Error__Color__NULL,
+        TextoVNT_Error__SetTextColor,
+        TextoVNT_Error__TextOut
     } DibujoAPIError;
 
     U8 DibujarLinea(
@@ -56,6 +63,15 @@
         COORD_INT Fin,
         Bool_t ESCALAR,
         U8 BANDERA_OP
+    );
+
+    U8 TextoVNT(
+        MANEJADOR CONTEXTO,
+        char* TEXTO,
+        COORD_INT POSICION,
+        Bool_t ESCALAR,
+        U8 *COLOR_RVA,
+        Bool_t TRANSPARENCIA
     );
 
 #endif
