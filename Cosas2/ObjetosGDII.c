@@ -451,8 +451,6 @@ RETCrearExt CrearExt(
 ) { 
     RETCrearExt Err = {0}; 
 
-    Bool_t es_sistema = No;
-
     if (LISTA_DE_OBJETOS == NULL) {
         Err.RET_FUNCION_EXT = CrearExt_Error__LISTA_DE_OBJETOS__NULL;
         return Err;
@@ -468,11 +466,6 @@ RETCrearExt CrearExt(
         Err.RET_Crear.RET_FUNCION  == 0                                        || 
         Err.RET_Crear.RET_FUNCION  == Crear_ErrorNOFATAL__Imagen_Obtener_Datos
     ) {
-        if (PARAMETROS->OBJETO_A_CREAR == OBJETO_PINCEL) {
-            if (PARAMETROS->Campo_Objetos.Pincel.TIPO == TIPO_PINCEL_TRAMO_NULL) {
-                es_sistema = Si;
-            }
-        }
         HANDLE HeapProceso = GetProcessHeap();
 
         if (HeapProceso == NULL) {
@@ -488,10 +481,28 @@ RETCrearExt CrearExt(
                 goto salir;
             }
 
-            lo->ES_DEL_SISTEMA = es_sistema;
+            switch (PARAMETROS->OBJETO_A_CREAR)
+            {
+                case OBJETO_PINCEL: 
+                    lo->TIPO = PARAMETROS->Campo_Objetos.Pincel.TIPO;
+                break;
+                case OBJETO_LAPIZ:
+                    lo->TIPO = PARAMETROS->Campo_Objetos.Lapiz.TIPO;
+                break;
+                case OBJETO_FUENTE:
+                    lo->TIPO = (U8)(PARAMETROS->Campo_Objetos.Fuente.TIPO);
+                break;
+                case OBJETO_REGION:
+                    lo->TIPO = PARAMETROS->Campo_Objetos.Region.TIPO;
+                break;
+                
+                default:
+                    lo->TIPO = TIPO_NINGUNO;
+                    break;
+            }
+            lo->TIPO_OBJETO = PARAMETROS->OBJETO_A_CREAR;
             lo->OBJETO = Err.RET_Crear.OBJETO;
             lo->Siguiente = NULL;
-            lo->TIPO = PARAMETROS->OBJETO_A_CREAR;
             
             *LISTA_DE_OBJETOS = lo;
         } else {
@@ -507,10 +518,29 @@ RETCrearExt CrearExt(
                 goto salir;
             }
 
-            lo->ES_DEL_SISTEMA = es_sistema;
+            
+            switch (PARAMETROS->OBJETO_A_CREAR)
+            {
+                case OBJETO_PINCEL: 
+                    lo->TIPO = PARAMETROS->Campo_Objetos.Pincel.TIPO;
+                break;
+                case OBJETO_LAPIZ:
+                    lo->TIPO = PARAMETROS->Campo_Objetos.Lapiz.TIPO;
+                break;
+                case OBJETO_FUENTE:
+                    lo->TIPO = (U8)(PARAMETROS->Campo_Objetos.Fuente.TIPO);
+                break;
+                case OBJETO_REGION:
+                    lo->TIPO = PARAMETROS->Campo_Objetos.Region.TIPO;
+                break;
+                
+                default:
+                    lo->TIPO = TIPO_NINGUNO;
+                    break;
+            }
+            lo->TIPO_OBJETO = PARAMETROS->OBJETO_A_CREAR;
             lo->OBJETO = Err.RET_Crear.OBJETO;
             lo->Siguiente = NULL;
-            lo->TIPO = PARAMETROS->OBJETO_A_CREAR;
 
             lo_p->Siguiente = lo;
         }
@@ -528,13 +558,13 @@ RETCrearExt CrearExt(
 
 
 
-RETLeerLista LeerListaObjetos(
+RETLeerLista LeerNodo(
     LISTA_OBJ *LISTA_DE_OBJETOS,
     size_t INDICE
 ) {
     if (LISTA_DE_OBJETOS == NULL) {
         return (RETLeerLista){
-            .RET_FUNCION = LeerListaObjetos_Error__LISTA_DE_OBJETOS__NULL,
+            .RET_FUNCION = LeerNodo_Error__LISTA_DE_OBJETOS__NULL,
             .Lista = {0},
             .INDICE_ACTUAL = 0
         };
@@ -548,7 +578,7 @@ RETLeerLista LeerListaObjetos(
             ++i;
         } else {
             return (RETLeerLista){
-                .RET_FUNCION = LeerListaObjetos_ErrorNOFATAL__Fuera_De_Indice,
+                .RET_FUNCION = LeerNodo_ErrorNOFATAL__Fuera_De_Indice,
                 .Lista = *lo_p,
                 .INDICE_ACTUAL = i
             };
@@ -562,6 +592,143 @@ RETLeerLista LeerListaObjetos(
     };
 }
 
+
+
+
+U8 SobreescribirNodo(
+    LISTA_OBJ **LISTA_DE_OBJETOS,
+    LISTA_OBJ NUEVO,
+    size_t INDICE
+) {
+    if (
+        LISTA_DE_OBJETOS == NULL ||
+        *LISTA_DE_OBJETOS == NULL
+    ) {return SobreescribirNodo_Error__LISTA_DE_OBJETOS__NULL;}
+
+    LISTA_OBJ *lo_p = *LISTA_DE_OBJETOS;
+    size_t i = 0;
+
+    while (i < INDICE) {
+        if (lo_p->Siguiente != NULL) {
+            lo_p = (LISTA_OBJ*)lo_p->Siguiente;
+            ++i;
+        } else {
+            return SobreescribirNodo_Error__Fin_De_La_Lista;
+        }
+    }
+
+    lo_p->OBJETO = NUEVO.OBJETO;
+    lo_p->TIPO = NUEVO.TIPO;
+    lo_p->TIPO_OBJETO = NUEVO.TIPO_OBJETO;
+
+    return 0;
+}
+
+
+
+
+U8 InsertarNodo(
+    LISTA_OBJ **LISTA_DE_OBJETOS,
+    LISTA_OBJ NUEVO,
+    size_t INDICE
+) {
+    if (LISTA_DE_OBJETOS == NULL) {
+        return InsertarNodo_Error__LISTA_DE_OBJETOS__NULL;
+    }
+    
+    HANDLE HeapProceso = GetProcessHeap();
+    if (HeapProceso == NULL) {
+        return InsertarNodo_Error__GetProcessHeap__NULL;
+    }
+
+    U8 retorno = 0;
+
+    LISTA_OBJ *lo_p = *LISTA_DE_OBJETOS;
+    LISTA_OBJ *lo_anterior = NULL;
+    size_t i = 0;
+
+    while (i < INDICE) {
+        if (lo_p == NULL) {break;}
+        if (lo_p->Siguiente != NULL) {
+            lo_anterior = lo_p;
+            lo_p = (LISTA_OBJ*)lo_p->Siguiente;
+            ++i;
+        } else {
+            retorno = InsertarNodo_ErrorNOFATAL__Fin_De_La_Lista;
+            break;
+        }
+    }
+
+    LISTA_OBJ *lo = (LISTA_OBJ*)HeapAlloc(HeapProceso, 0, sizeof(LISTA_OBJ));
+    if (lo == NULL) {
+        return InsertarNodo_Error__HeapAlloc__NULL;
+    }
+    
+    lo->Siguiente = lo_p;
+    
+    if (lo_anterior != NULL) {
+        lo_anterior->Siguiente = lo;
+    } else {
+        *LISTA_DE_OBJETOS = lo;
+    }
+
+    lo->OBJETO = NUEVO.OBJETO;
+    lo->TIPO = NUEVO.TIPO;
+    lo->TIPO_OBJETO = NUEVO.TIPO_OBJETO;
+
+    return retorno;
+}
+
+
+
+
+U8 EliminarNodo(
+    LISTA_OBJ **LISTA_DE_OBJETOS,
+    size_t INDICE
+) {
+    if (
+        LISTA_DE_OBJETOS == NULL ||
+        *LISTA_DE_OBJETOS == NULL
+    ) {return EliminarNodo_Error__LISTA_DE_OBJETOS__NULL;}
+
+    HANDLE HeapProceso = GetProcessHeap();
+    if (HeapProceso == NULL) {
+        return EliminarNodo_Error__GetProcessHeap__NULL;
+    }
+
+    U8 retorno = 0;
+    LISTA_OBJ *lo_p = *LISTA_DE_OBJETOS;
+    LISTA_OBJ *lo_anterior = lo_p;
+    LISTA_OBJ *lo_siguiente = NULL;
+    size_t i = 0;
+    // A -> B -> C -> NULL
+    // 0    1    2    3
+
+    while (i < INDICE) {
+        if (lo_p->Siguiente != NULL) {
+            lo_anterior = lo_p;
+            lo_p = (LISTA_OBJ*)lo_p->Siguiente;
+            ++i;
+        } else {
+            retorno = EliminarNodo_ErrorNOFATAL__Fin_De_La_Lista;
+            break;
+        }
+    }
+
+    lo_siguiente = (LISTA_OBJ*)lo_p->Siguiente;
+    
+    if (HeapFree(HeapProceso, 0, lo_p) == FALSE) {
+        return EliminarNodo_Error__HeapFree;
+    }
+
+    if (lo_anterior != lo_p) {
+        lo_anterior->Siguiente = (void*)lo_siguiente;
+    } else {
+        *LISTA_DE_OBJETOS = lo_siguiente;
+    }
+
+    return retorno;
+}
 
 
 
@@ -589,8 +756,12 @@ U8 BorrarLista(
         
         /*- protege a manejadores cuyos objetos son 
         parte del sistema operativo -*/
-        if (lo_p->ES_DEL_SISTEMA == No) {
-
+        if (
+            !(
+                (lo_p->TIPO_OBJETO == OBJETO_PINCEL || lo_p->TIPO_OBJETO == OBJETO_LAPIZ) &&
+                (lo_p->TIPO == TIPO_PINCEL_TRAMO_NULL || lo_p->TIPO == TIPO_LAPIZ_NULL)
+            )
+        ) {
             /*- protege cuando el programador coloque una lista 
             cuya lista fallo en una operación de borrado anterior,
             cuya operación fallida fue la liberacíon de memoria. -*/
@@ -606,6 +777,8 @@ U8 BorrarLista(
                 } else {
                     // si tuvo exito, asignamos NULL al objeto.
                     lo_p->OBJETO = NULL;
+                    lo_p->TIPO = 0;
+                    lo_p->TIPO_OBJETO = 0;
                 }
             }
             
