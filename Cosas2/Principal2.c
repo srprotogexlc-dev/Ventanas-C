@@ -5,60 +5,11 @@
 #include "VNT.h"
 #include "ObjetosGDI.h"
 #include "Dibujo.h"
+#include "DefPrincipal.h"
+#include "ParaEstiloConsola.c"
 #include <stdio.h>
+#include <inttypes.h>
 
-#define ALTO_VNT  620
-#define LARGO_VNT 820
-#define REDONDEADO 35
-
-#define ESCALAR_CON_DPI Si
-
-COORD_INT const Punto1VNT = {
-    .X = 2-1,
-    .Y = 2-1
-};
-COORD_INT const Punto2VNT = {
-    .X = 818,
-    .Y = 618
-};
-
-
-#define ALTO_AREA_PANEL_SUP  45
-#define LARGO_AREA_PANEL_SUP (LARGO_VNT)
-
-#define BOTON_MINIMIZAR_X (LARGO_VNT - 110)
-#define BOTON_MINIMIZAR_Y (ALTO_AREA_PANEL_SUP)
-
-#define BOTON_CERRAR_X  (LARGO_VNT - 55)
-#define BOTON_CERRAR_Y  (ALTO_AREA_PANEL_SUP)
-
-#define POS_X_TITULO 20
-#define POS_Y_TITULO (ALTO_AREA_PANEL_SUP - 28)
-#define POS_X_MINIMIZAR_TXT (BOTON_MINIMIZAR_X+20)
-#define POS_Y_MINIMIZAR_TXT 15
-#define POS_X_CERRAR_TXT (BOTON_CERRAR_X+18)
-#define POS_Y_CERRAR_TXT 18
-
-#define ListaEstilo_PINCEL_NULL     0
-#define ListaEstilo_LAPIZ_NULL      1
-#define ListaEstilo_ColorFondoV     2
-#define ListaEstilo_ColorBarraV     3
-#define ListaEstilo_ColorFondoA     4
-#define ListaEstilo_ColorBarraA     5
-#define ListaEstilo_ColorDelimV     6
-#define ListaEstilo_ColorDelimA     7
-
-#define Lista_1_Borde           0
-#define Lista_1_Fuente_Txt      1
-#define Lista_1_Fuente_Simb     2
-
-LISTA_OBJ *ListaEstilo = NULL;
-LISTA_OBJ *Lista_1 = NULL;
-
-#define DelimV  ColorRVA(0, 230, 50)
-#define DelimA  ColorRVA(0, 50, 230)
-#define TextoV  ColorRVA(0, 230, 50)
-#define TextoA  ColorRVA(0, 50, 230)
 
 LRESULT CALLBACK Procedimientos(
     HWND HandleVentana,
@@ -66,27 +17,6 @@ LRESULT CALLBACK Procedimientos(
     WPARAM wParam,
     LPARAM lParam
 );
-
-HBRUSH ColorPnlSup = NULL;
-HBRUSH ColorFnd    = NULL;
-HPEN LapizDelim    = NULL;
-Bool_t ESTILO_VERDE = Si;
-
-void Estilo(
-    Bool_t VERDE
-) {
-    if (VERDE == Si) {
-        ColorPnlSup = LeerNodo(ListaEstilo, ListaEstilo_ColorBarraV).Lista.OBJETO;
-        ColorFnd = LeerNodo(ListaEstilo, ListaEstilo_ColorFondoV).Lista.OBJETO;
-        LapizDelim = LeerNodo(ListaEstilo, ListaEstilo_ColorDelimV).Lista.OBJETO;
-        ESTILO_VERDE = Si;
-    } else {
-        ColorPnlSup = LeerNodo(ListaEstilo, ListaEstilo_ColorBarraA).Lista.OBJETO;
-        ColorFnd = LeerNodo(ListaEstilo, ListaEstilo_ColorFondoA).Lista.OBJETO;
-        LapizDelim = LeerNodo(ListaEstilo, ListaEstilo_ColorDelimA).Lista.OBJETO;
-        ESTILO_VERDE = No;
-    }
-}
 
 typedef enum {
     ESTADO_MENU,
@@ -175,159 +105,32 @@ int WinMain(
         RET Salida = EscalarVentana(&params);
         
         if (Salida.RET_FUNCION != 0) {
-            char texto[100] = {0};
-
-            sprintf(texto, "Error EscalarVentana:\nRet: %x\nErrOs: %lu", Salida.RET_FUNCION, Salida.RET_GetLastError);
-
-            MessageBoxA(
-                NULL,
-                texto,
-                "ERROR",
-                MB_OK | MB_ICONERROR
-            );
-
             DestroyWindow(Ventana);
             UnregisterClassA("VNT1", hInstance);
             return 1003;
         }
     }
-
+    
     {
-        CREAR_PARAMS parametros = {0};
+        U32 Error32 = CrearLosObjetosDinamicos();
+        if (Error32 != 0) {
+            char Texto[100] = {0};
+                    
+            sprintf(Texto, "Error: %" PRIu32, Error32);
+            
+            MessageBoxA(
+                NULL,
+                Texto,
+                "DibujarBarraSuperior",
+                MB_OK | MB_ICONERROR
+            );
 
-        ///////////////////////////////////////////////////////////////////7
-        ///////////////////////////////////////////////////////////////////7
-        // PINCEL Y LAPIZ NULL:
-        parametros.OBJETO_A_CREAR = OBJETO_PINCEL;
-        parametros.Campo_Objetos.Pincel.COLOR_RVA = NULL;
-        parametros.Campo_Objetos.Pincel.TIPO = TIPO_PINCEL_TRAMO_NULL;
-        RETCrearExt Ret = CrearExt(&parametros, &ListaEstilo);
-        if (Ret.RET_FUNCION_EXT != 0) {
-            DestroyWindow(Ventana);
-            UnregisterClassA("VNT1", hInstance);
-            return Ret.RET_Crear.RET_FUNCION;
-        }
-
-        ZeroMemory(&parametros, sizeof(CREAR_PARAMS));
-
-        parametros.OBJETO_A_CREAR = OBJETO_LAPIZ;
-        parametros.Campo_Objetos.Lapiz.COLOR_RVA = NULL;
-        parametros.Campo_Objetos.Lapiz.ESCALAR = No;
-        parametros.Campo_Objetos.Lapiz.GROSOR = 0;
-        parametros.Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_NULL;
-        Ret = CrearExt(&parametros, &ListaEstilo);
-        if (Ret.RET_FUNCION_EXT != 0) {
-            BorrarLista(&ListaEstilo);
-            DestroyWindow(Ventana);
-            UnregisterClassA("VNT1", hInstance);
-            return Ret.RET_Crear.RET_FUNCION;
-        }
-        ///////////////////////////////////////////////////////////////////7
-        ///////////////////////////////////////////////////////////////////7
-
-        ZeroMemory(&parametros, sizeof(CREAR_PARAMS));
-
-        // COLOR VERDE:
-        parametros.OBJETO_A_CREAR = OBJETO_PINCEL;
-        parametros.Campo_Objetos.Pincel.TIPO = TIPO_PINCEL_SOLIDO;
-        parametros.Campo_Objetos.Pincel.COLOR_RVA = ColorRVA(0, 20, 5);
-        Ret = CrearExt(&parametros, &ListaEstilo);
-        if (Ret.RET_FUNCION_EXT != 0) {
-            if (
-                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
-                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
-            ) {
-                DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
+            if (ListaEstilo != NULL) {
+                BorrarLista(&ListaEstilo);
             }
-            BorrarLista(&ListaEstilo);
             DestroyWindow(Ventana);
             UnregisterClassA("VNT1", hInstance);
-            return Ret.RET_Crear.RET_FUNCION;
-        }
-        
-        parametros.Campo_Objetos.Pincel.COLOR_RVA = ColorRVA(0, 5, 2);
-        Ret = CrearExt(&parametros, &ListaEstilo);
-        if (Ret.RET_FUNCION_EXT != 0) {
-            if (
-                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
-                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
-            ) {
-                DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
-            }
-            BorrarLista(&ListaEstilo);
-            DestroyWindow(Ventana);
-            UnregisterClassA("VNT1", hInstance);
-            return Ret.RET_Crear.RET_FUNCION;
-        }
-        
-        parametros.Campo_Objetos.Pincel.COLOR_RVA = ColorRVA(0, 5, 20);
-        Ret = CrearExt(&parametros, &ListaEstilo);
-        if (Ret.RET_FUNCION_EXT != 0) {
-            if (
-                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
-                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
-            ) {
-                DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
-            }
-            BorrarLista(&ListaEstilo);
-            DestroyWindow(Ventana);
-            UnregisterClassA("VNT1", hInstance);
-            return Ret.RET_Crear.RET_FUNCION;
-        }
-        
-        parametros.Campo_Objetos.Pincel.COLOR_RVA = ColorRVA(0, 2, 5);
-        Ret = CrearExt(&parametros, &ListaEstilo);
-        if (Ret.RET_FUNCION_EXT != 0) {
-            if (
-                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
-                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
-            ) {
-                DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
-            }
-            BorrarLista(&ListaEstilo);
-            DestroyWindow(Ventana);
-            UnregisterClassA("VNT1", hInstance);
-            return Ret.RET_Crear.RET_FUNCION;
-        }
-
-        ///////////////////////////////////////////////////////////////////7
-        ///////////////////////////////////////////////////////////////////7
-        
-        ZeroMemory(&parametros, sizeof(CREAR_PARAMS));
-
-        // DELIMITADORES:
-        parametros.OBJETO_A_CREAR = OBJETO_LAPIZ;
-        parametros.Campo_Objetos.Lapiz.COLOR_RVA = DelimV;
-        parametros.Campo_Objetos.Lapiz.ESCALAR = ESCALAR_CON_DPI;
-        parametros.Campo_Objetos.Lapiz.GROSOR = 1;
-        parametros.Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
-        Ret = CrearExt(&parametros, &ListaEstilo);
-        if (Ret.RET_FUNCION_EXT != 0) {
-            if (
-                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
-                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
-            ) {
-                DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
-            }
-            BorrarLista(&ListaEstilo);
-            DestroyWindow(Ventana);
-            UnregisterClassA("VNT1", hInstance);
-            return Ret.RET_Crear.RET_FUNCION;
-        }
-
-        parametros.Campo_Objetos.Lapiz.COLOR_RVA = DelimA;
-        Ret = CrearExt(&parametros, &ListaEstilo);
-        if (Ret.RET_FUNCION_EXT != 0) {
-            if (
-                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
-                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
-            ) {
-                DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
-            }
-            BorrarLista(&ListaEstilo);
-            DestroyWindow(Ventana);
-            UnregisterClassA("VNT1", hInstance);
-            return Ret.RET_Crear.RET_FUNCION;
+            return 1004;
         }
     }
 
@@ -341,25 +144,11 @@ int WinMain(
         if (Salida == 0) {
             break;
         } else if (Salida < 0) {
-            DWORD Error = GetLastError();
-
-            char texto[100] = {0};
-
-            sprintf(texto, "Error GetMessageA:\nErrOs: %lu", Error);
-
-            MessageBoxA(
-                NULL,
-                texto,
-                "ERROR",
-                MB_OK | MB_ICONERROR
-            );
-
             DestroyWindow(Ventana);
 
             UnregisterClassA("VNT1", hInstance);
             BorrarLista(&ListaEstilo);
-            BorrarLista(&Lista_1);
-            return 1004;
+            return 1005;
         }
         
         TranslateMessage(&Mensaje);
@@ -368,7 +157,6 @@ int WinMain(
     
     UnregisterClassA("VNT1", hInstance);
     BorrarLista(&ListaEstilo);
-    BorrarLista(&Lista_1);
     return 0;
 }
 
@@ -409,143 +197,86 @@ LRESULT CALLBACK Procedimientos(
             RET Error = EscalarVentana(&params);
 
             if (Error.RET_FUNCION != 0) {
-                char texto[100] = {0};
-
-                sprintf(texto, "Error EscalarVentana:\nRet: %x\nErrOs: %lu", Error.RET_FUNCION, Error.RET_GetLastError);
-
-                MessageBoxA(
-                    NULL,
-                    texto,
-                    "ERROR",
-                    MB_OK | MB_ICONERROR
-                );
-
                 DestroyWindow(HandleVentana);
-                return 0;
+                return 1;
             }
 
             // RESTAURAR OBJETOS DPI:
-            { // ListaEstilo: 
-                CREAR_PARAMS parametros = {0};
-                RETCrearExt Ret;
-                U8 RetElim;
-                parametros.OBJETO_A_CREAR = OBJETO_LAPIZ;
-                parametros.Campo_Objetos.Lapiz.COLOR_RVA = DelimV;
-                parametros.Campo_Objetos.Lapiz.ESCALAR = ESCALAR_CON_DPI;
-                parametros.Campo_Objetos.Lapiz.GROSOR = 1;
-                parametros.Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
-                Ret = CrearExt(&parametros, &ListaEstilo);
-                if (Ret.RET_FUNCION_EXT != 0) {
-                    if (
-                        Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
-                        Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
-                    ) {
-                        DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
-                    }
-                    DestroyWindow(HandleVentana);
-                    return 1;
-                }
-
-                parametros.Campo_Objetos.Lapiz.COLOR_RVA = DelimA;
-                Ret = CrearExt(&parametros, &ListaEstilo);
-                if (Ret.RET_FUNCION_EXT != 0) {
-                    if (
-                        Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
-                        Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
-                    ) {
-                        DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
-                    }
-                    DestroyWindow(HandleVentana);
-                    return 1;
-                }
+            U32 Error32 = ActualizarObjetosConDPI();
+            if (Error32 != 0) {
+                char Texto[100] = {0};
+                    
+                sprintf(Texto, "Error: %" PRIu32, Error32);
                 
-                RetElim = EliminarNodo(
-                    &ListaEstilo,
-                    ListaEstilo_ColorDelimA
+                MessageBoxA(
+                    NULL,
+                    Texto,
+                    "DibujarBarraSuperior",
+                    MB_OK | MB_ICONERROR
                 );
-                if (RetElim != 0) {
-                    DestroyWindow(HandleVentana);
-                }
-                RetElim = EliminarNodo(
-                    &ListaEstilo,
-                    ListaEstilo_ColorDelimV
-                );
-                if (RetElim != 0) {
-                    DestroyWindow(HandleVentana);
-                }
-
-            }
-            { // Lista_1:
-                U8 RetElim = 0;
-                RetElim = BorrarLista(&Lista_1);
-                if (RetElim != 0) {
-                    DestroyWindow(HandleVentana);
-                }
-
-                CREAR_PARAMS params = {0};
-                RETCrearExt Ret;
-
-                // BORDE
-                params.OBJETO_A_CREAR = OBJETO_LAPIZ;
-                params.Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
-                params.Campo_Objetos.Lapiz.GROSOR = 8;
-                params.Campo_Objetos.Lapiz.ESCALAR = ESCALAR_CON_DPI;
-
-                params.Campo_Objetos.Lapiz.COLOR_RVA = ColorRVA(5, 5, 5);
-                Ret = CrearExt(&params, &Lista_1);
-                if (Ret.RET_FUNCION_EXT != 0) {
-                    if (
-                        Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
-                        Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
-                    ) {
-                        DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
-                    }
-                    DestroyWindow(HandleVentana);
-                    return 1;
-                }
-
-                ZeroMemory(&params, sizeof(CREAR_PARAMS));
-
-                // FUENTES
-                params.OBJETO_A_CREAR = OBJETO_FUENTE;
-                params.Campo_Objetos.Fuente.ESCALAR = ESCALAR_CON_DPI;
-                params.Campo_Objetos.Fuente.ALTURA = -18;
-                params.Campo_Objetos.Fuente.TIPO = Monospace__Lucida_Console;
-                params.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_MEDIA;
-                Ret = CrearExt(&params, &Lista_1);
-                if (Ret.RET_FUNCION_EXT != 0) {
-                    DestroyWindow(HandleVentana);
-                    return 1;
-                }
                 
-                params.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_GRUESA;
-                Ret = CrearExt(&params, &Lista_1);
-                if (Ret.RET_FUNCION_EXT != 0) {
-                    DestroyWindow(HandleVentana);
-                    return 1;
-                }
+                DestroyWindow(HandleVentana);
+                return 1;
             }
 
+            RepintarAreaCliente(HandleVentana);
         } return 0;
         
         case WM_PAINT: {
             PAINTSTRUCT pintura = {0};
-
-            Estilo(ESTILO_VERDE);
+            #define Limpiar do{EndPaint(HandleVentana, &pintura);DestroyWindow(HandleVentana);return 1;}while(0);
 
             HDC contexto =
             BeginPaint(HandleVentana, &pintura);
                 /* NIVEL DE PRIORIDAD DE PINTADO */
+                MANEJADOR PincelNull = NULL;
+                MANEJADOR LapizNull = NULL;
+                { // Obtener los objetos nulos
+                    RETLeerLista Nodo = {0};
+                    Nodo = LeerNodo(ListaEstilo, ListaEstilo_PincelNull);
+                    if (
+                        Nodo.RET_FUNCION != 0
+                    ) {
+                        Limpiar
+                    } else {PincelNull = Nodo.Lista.OBJETO;}
+                    Nodo = LeerNodo(ListaEstilo, ListaEstilo_LapizNull);
+                    if (
+                        Nodo.RET_FUNCION != 0
+                    ) {
+                        Limpiar
+                    } else {LapizNull = Nodo.Lista.OBJETO;}
+                }
                 { // NIVEL: Bajo
-                    RECT area = {
-                        0, 0,
-                        Escala(LARGO_VNT, OP_ESCALAR | OP_RINT | OP_DPIX).RINT,
-                        Escala(ALTO_VNT, OP_ESCALAR | OP_RINT | OP_DPIY).RINT,
-                    };
-
-                    FillRect(
-                        contexto, &area, ColorFnd
+                    OBJETOS_CTX ObjetosContexto = {0};
+                    RETSelecRest Selec = {0};
+                    mOBJETOS mObjetos = {0};
+                    RETLeerLista Nodo = {0};
+                    U8 ErrDib = 0;
+                    Nodo = LeerNodo(ListaEstilo, ListaEstilo_PincelFondo);
+                    if (
+                        Nodo.RET_FUNCION != 0
+                    ) {
+                        Limpiar
+                    }
+                    mObjetos.PINCEL = Nodo.Lista.OBJETO;
+                    mObjetos.LAPIZ = LapizNull;
+                    Selec = Seleccionar(contexto, mObjetos, &ObjetosContexto);
+                    if (Selec.RET_FUNCION != 0) {
+                        Limpiar
+                    }
+                    ErrDib = DibujarRect(
+                        contexto,
+                        (COORD_INT){0,0},
+                        (COORD_INT){LARGO_VNT,ALTO_VNT},
+                        0, 0, ESCALAR_CON_DPI
                     );
+                    if (ErrDib != 0) {
+                        Limpiar
+                    }
+                    Selec = Restaurar(contexto, &ObjetosContexto);
+                    if (Selec.RET_FUNCION != 0) {
+                        Limpiar
+                    }
                 }
 
                 /*  NIVEL: Intermedio en donde se separará en distintos
@@ -577,200 +308,28 @@ LRESULT CALLBACK Procedimientos(
                     }
                 */
 
-                { // seccion de la barra superior:
-                    if (Lista_1 == NULL) {
-                        CREAR_PARAMS params = {0};
-                        RETCrearExt Ret;
-
-                        // BORDE
-                        params.OBJETO_A_CREAR = OBJETO_LAPIZ;
-                        params.Campo_Objetos.Lapiz.TIPO = TIPO_LAPIZ_SOLIDO;
-                        params.Campo_Objetos.Lapiz.GROSOR = 8;
-                        params.Campo_Objetos.Lapiz.ESCALAR = ESCALAR_CON_DPI;
-
-                        params.Campo_Objetos.Lapiz.COLOR_RVA = ColorRVA(5, 5, 5);
-                        Ret = CrearExt(&params, &Lista_1);
-                        if (Ret.RET_FUNCION_EXT != 0) {
-                            if (
-                                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap__NULL ||
-                                Ret.RET_FUNCION_EXT == CrearExt_Error__Heap_Invalido
-                            ) {
-                                DeleteObject((HGDIOBJ)Ret.RET_Crear.OBJETO);
-                            }
-                            
-                            EndPaint(HandleVentana, &pintura);
-                            DestroyWindow(HandleVentana);
-                            return 1;
-                        }
-
-                        ZeroMemory(&params, sizeof(CREAR_PARAMS));
-
-                        // FUENTES
-                        params.OBJETO_A_CREAR = OBJETO_FUENTE;
-                        params.Campo_Objetos.Fuente.ESCALAR = ESCALAR_CON_DPI;
-                        params.Campo_Objetos.Fuente.ALTURA = -18;
-                        params.Campo_Objetos.Fuente.TIPO = Monospace__Lucida_Console;
-                        params.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_MEDIA;
-                        Ret = CrearExt(&params, &Lista_1);
-                        if (Ret.RET_FUNCION_EXT != 0) {
-                            EndPaint(HandleVentana, &pintura);
-                            DestroyWindow(HandleVentana);
-                            return 1;
-                        }
-                        
-                        params.Campo_Objetos.Fuente.GROSOR_TIPOGRAFICO = GROSOR_FUENTE_GRUESA;
-                        Ret = CrearExt(&params, &Lista_1);
-                        if (Ret.RET_FUNCION_EXT != 0) {
-                            EndPaint(HandleVentana, &pintura);
-                            DestroyWindow(HandleVentana);
-                            return 1;
-                        }
-
-
-                    }
-
-                    { // COLOR DE LA BARRA SUPERIOR Y FONDO:
-                        RECT area = {
-                            0, 0,
-                            Escala(LARGO_AREA_PANEL_SUP, OP_ESCALAR | OP_DPIX | OP_RINT).RINT,
-                            Escala(ALTO_AREA_PANEL_SUP, OP_ESCALAR | OP_DPIY | OP_RINT).RINT
-                        };
-                        FillRect(contexto, &area, ColorPnlSup);
-                    }
-
-                    { // TEXTO Y DECORACIÓN:
-                        OBJETOS_CTX Objetos_de_contexto = {0};
-                        mOBJETOS Manejadores_de_objetos = {0};
-                        RETSelecRest Ret = {0};
-
-
-                        { // Texto:
-                            U8 *Color_rva;
-                            if (ESTILO_VERDE == Si) {
-                                Color_rva = TextoV;
-                            } else {
-                                Color_rva = TextoA;
-                            }
-
-                            Manejadores_de_objetos.FUENTE = LeerNodo(Lista_1, Lista_1_Fuente_Txt).Lista.OBJETO;
-                            Ret = Seleccionar(
-                                (MANEJADOR)contexto,
-                                Manejadores_de_objetos,
-                                &Objetos_de_contexto
-                            );
-                            if (Ret.RET_FUNCION != 0) {
-                                EndPaint(HandleVentana, &pintura);
-                                DestroyWindow(HandleVentana);
-                                return 0;
-                            }
-
-                            TextoVNT(
-                                contexto,
-                                "ArchNovel Facilities",
-                                (COORD_INT){POS_X_TITULO, POS_Y_TITULO},
-                                ESCALAR_CON_DPI,
-                                Color_rva,
-                                Si
-                            );
-
-                            Manejadores_de_objetos.FUENTE = LeerNodo(Lista_1, Lista_1_Fuente_Simb).Lista.OBJETO;
-                            Ret = Seleccionar(
-                                (MANEJADOR)contexto,
-                                Manejadores_de_objetos,
-                                &Objetos_de_contexto
-                            );
-                            if (Ret.RET_FUNCION != 0) {
-                                EndPaint(HandleVentana, &pintura);
-                                DestroyWindow(HandleVentana);
-                                return 0;
-                            }
-
-                            TextoVNT(
-                                contexto,
-                                "_",
-                                (COORD_INT){BOTON_MINIMIZAR_X, BOTON_MINIMIZAR_Y},
-                                ESCALAR_CON_DPI,
-                                Color_rva,
-                                Si
-                            );
-
-                            TextoVNT(
-                                contexto,
-                                "X",
-                                (COORD_INT){BOTON_CERRAR_X, BOTON_CERRAR_Y},
-                                ESCALAR_CON_DPI,
-                                Color_rva,
-                                Si
-                            );
-                        }
-
-
-                        { // Lineas:
-                            Manejadores_de_objetos.LAPIZ = LapizDelim;
-                            Ret = Seleccionar(
-                                (MANEJADOR)contexto,
-                                Manejadores_de_objetos,
-                                &Objetos_de_contexto
-                            );
-                            if (Ret.RET_FUNCION != 0) {
-                                EndPaint(HandleVentana, &pintura);
-                                DestroyWindow(HandleVentana);
-                                return 0;
-                            }
-
-                            DibujarLinea(
-                                contexto, 
-                                (COORD_INT){0, ALTO_AREA_PANEL_SUP}, 
-                                (COORD_INT){LARGO_AREA_PANEL_SUP, ALTO_AREA_PANEL_SUP},
-                                ESCALAR_CON_DPI
-                            );
-                            
-                            DibujarLinea(
-                                contexto, 
-                                (COORD_INT){BOTON_MINIMIZAR_X, 0}, 
-                                (COORD_INT){BOTON_MINIMIZAR_X, BOTON_MINIMIZAR_Y},
-                                ESCALAR_CON_DPI
-                            );
-                            
-                            DibujarLinea(
-                                contexto, 
-                                (COORD_INT){BOTON_CERRAR_X, 0}, 
-                                (COORD_INT){BOTON_CERRAR_X, BOTON_CERRAR_Y},
-                                ESCALAR_CON_DPI
-                            );
-
-                        }
-                        { // Borde redondeado:
-                            Manejadores_de_objetos.PINCEL = LeerNodo(ListaEstilo, ListaEstilo_PINCEL_NULL).Lista.OBJETO;
-                            Manejadores_de_objetos.LAPIZ  = LeerNodo(Lista_1, Lista_1_Borde).Lista.OBJETO;
-                            Ret = Seleccionar(
-                                (MANEJADOR)contexto,
-                                Manejadores_de_objetos,
-                                &Objetos_de_contexto
-                            );
-                            if (Ret.RET_FUNCION != 0) {
-                                EndPaint(HandleVentana, &pintura);
-                                DestroyWindow(HandleVentana);
-                                return 0;
-                            }
-
-                            DibujarRect(
-                                contexto,
-                                (COORD_INT){Punto1VNT.X, Punto1VNT.Y},
-                                (COORD_INT){Punto2VNT.X, Punto2VNT.Y},
-                                REDONDEADO, REDONDEADO,
-                                ESCALAR_CON_DPI
-                            );
-                        }
-
-                        Ret = Restaurar((MANEJADOR)contexto, &Objetos_de_contexto);
-                        if (Ret.RET_FUNCION != 0) {
-                            EndPaint(HandleVentana, &pintura);
-                            DestroyWindow(HandleVentana);
-                            return 0;
-                        }
-                    }
+                U32 Error32 = DibujarBarraSuperior(
+                    contexto,
+                    PincelNull,
+                    LapizNull
+                );
+                if (Error32 != 0) {
+                    char Texto[100] = {0};
+                    
+                    sprintf(Texto, "Error: %" PRIu32, Error32);
+                    
+                    MessageBoxA(
+                        NULL,
+                        Texto,
+                        "DibujarBarraSuperior",
+                        MB_OK | MB_ICONERROR
+                    );
+                    
+                    EndPaint(HandleVentana, &pintura);
+                    DestroyWindow(HandleVentana);
+                    return 0;
                 }
+                    
 
                 // NIVEL: ExtraSuperior si algún día haga un cursor personalizado.
 
@@ -819,12 +378,6 @@ LRESULT CALLBACK Procedimientos(
         } return TRUE;
 
         case WM_LBUTTONDOWN: {
-            if (ESTILO_VERDE == Si) {
-                ESTILO_VERDE = No;
-            } else {
-                ESTILO_VERDE = Si;
-            }
-            RepintarAreaCliente(HandleVentana);
         } return 0;
 
         case WM_DESTROY: {
