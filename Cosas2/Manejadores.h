@@ -3,6 +3,7 @@
     #include "../Win/DefGeneral.h"
     typedef void  *MANEJADOR;
     typedef void **MMANEJADOR;
+    #define ColorRVA(Rojo, Verde, Azul) (U8[3]){(U8)Rojo, (U8)Verde, (U8)Azul}
     typedef struct {
         U32 RET_FUNCION;
         ADMIN_ERROR RET_GetLastError;
