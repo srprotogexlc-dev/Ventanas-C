@@ -664,18 +664,22 @@ U8 InsertarNodo(
     LISTA_OBJ *lo_p = *LISTA_DE_OBJETOS;
     LISTA_OBJ *lo_anterior = NULL;
     size_t i = 0;
+    Bool_t fin = No;
 
     // A -> B -> C -> NULL
     // 0    1    2    3
 
     while (i < INDICE) {
-        if (lo_p == NULL) {break;}
+        if (lo_p == NULL) {
+            retorno = InsertarNodo_ErrorNOFATAL__Inicio_De_La_Lista;
+            break;
+        }
         if (lo_p->Siguiente != NULL) {
             lo_anterior = lo_p;
             lo_p = (LISTA_OBJ*)lo_p->Siguiente;
             ++i;
         } else {
-            retorno = InsertarNodo_ErrorNOFATAL__Fin_De_La_Lista;
+            fin = Si;
             break;
         }
     }
@@ -685,7 +689,7 @@ U8 InsertarNodo(
         return InsertarNodo_Error__HeapAlloc__NULL;
     }
     
-    if (retorno != InsertarNodo_ErrorNOFATAL__Fin_De_La_Lista) {
+    if (fin == No) {
         lo->Siguiente = lo_p;
         
         if (lo_anterior != NULL) {
@@ -764,6 +768,7 @@ U8 EliminarNodo(
     }
 
     if (HeapFree(HeapProceso, 0, lo_p) == FALSE) {
+        lo_p->OBJETO = NULL;
         return EliminarNodo_Error__HeapFree;
     }
 
@@ -916,11 +921,11 @@ RETSelecRest Seleccionar(
     }
     if (MANEJADORES_DE_OBJETOS.REGION != NULL) {
         int Err = SelectClipRgn(CONTEXTO, (HGDIOBJ)MANEJADORES_DE_OBJETOS.REGION);
-        if (Err == -1) {
+        if (Err == ERROR) {
             RETORNO.RET_FUNCION = Seleccionar_Error__SelectClipRgn__Objeto_No_Seleccionado;
             RETORNO.Campo_fallo_de_seleccion.REGION = Si;
         } else {
-            OBJETOS_DE_CONTEXTO->REGION = MANEJADORES_DE_OBJETOS.REGION;
+            OBJETOS_DE_CONTEXTO->REGION_CARGADO = Si;
         }
     }
     
@@ -982,13 +987,13 @@ RETSelecRest Restaurar(
         }
     }
     
-    if (OBJETOS_DE_CONTEXTO->REGION != NULL) {
+    if (OBJETOS_DE_CONTEXTO->REGION_CARGADO == Si) {
         int Err = SelectClipRgn(CONTEXTO, NULL);
-        if (Err == -1) {
+        if (Err == ERROR) {
             RETORNO.RET_FUNCION = Restaurar_Error__SelectClipRgn__No_Restaurado;
             RETORNO.Campo_fallo_de_seleccion.REGION = Si;
         } else {
-            OBJETOS_DE_CONTEXTO->REGION = NULL;
+            OBJETOS_DE_CONTEXTO->REGION_CARGADO = No;
         }
     }
     
