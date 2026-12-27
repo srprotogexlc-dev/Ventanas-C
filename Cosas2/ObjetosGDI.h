@@ -58,7 +58,8 @@
 
         EliminarNodo_Error__LISTA_DE_OBJETOS__NULL = 1,
         EliminarNodo_Error__GetProcessHeap__NULL,
-        EliminarNodo_ErrorNOFATAL__Fin_De_La_Lista,
+        EliminarNodo_Error__Fin_De_La_Lista,
+        EliminarNodo_Error__DeleteObject,
         EliminarNodo_Error__HeapFree,
 
 
@@ -271,6 +272,10 @@
             Bool_t REGION;
         } Campo_fallo_de_seleccion;
     } RETSelecRest;
+    typedef struct {
+        U8 RET_FUNCION;
+        LISTA_OBJ NODO_ANTERIOR;
+    } RETSobreesc;
 
     typedef struct {
         MANEJADOR PINCEL;
@@ -295,7 +300,7 @@
         size_t INDICE
     );
 
-    U8 SobreescribirNodo(
+    RETSobreesc SobreescribirNodo(
         LISTA_OBJ **LISTA_DE_OBJETOS,
         LISTA_OBJ NUEVO,
         size_t INDICE
