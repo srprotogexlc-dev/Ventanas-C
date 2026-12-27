@@ -659,11 +659,12 @@ U8 InsertarNodo(
         return InsertarNodo_Error__GetProcessHeap__NULL;
     }
 
-    U8 retorno = 0;
-
+    
     LISTA_OBJ *lo_p = *LISTA_DE_OBJETOS;
     LISTA_OBJ *lo_anterior = NULL;
     size_t i = 0;
+
+    U8 retorno = InsertarNodo_ErrorNOFATAL__Inicio_De_La_Lista;
     Bool_t fin = No;
 
     // A -> B -> C -> NULL
@@ -671,14 +672,15 @@ U8 InsertarNodo(
 
     while (i < INDICE) {
         if (lo_p == NULL) {
-            retorno = InsertarNodo_ErrorNOFATAL__Inicio_De_La_Lista;
             break;
         }
         if (lo_p->Siguiente != NULL) {
+            retorno = 0;
             lo_anterior = lo_p;
             lo_p = (LISTA_OBJ*)lo_p->Siguiente;
             ++i;
         } else {
+            retorno = 0;
             fin = Si;
             break;
         }
@@ -767,12 +769,14 @@ U8 EliminarNodo(
         return EliminarNodo_Error__DeleteObject;
     }
 
+    Bool_t EsIgual = (lo_anterior == lo_p) ? Si : No;
+
     if (HeapFree(HeapProceso, 0, lo_p) == FALSE) {
         lo_p->OBJETO = NULL;
         return EliminarNodo_Error__HeapFree;
     }
 
-    if (lo_anterior != lo_p) {
+    if (EsIgual == No) {
         lo_anterior->Siguiente = (void*)lo_siguiente;
     } else {
         *LISTA_DE_OBJETOS = lo_siguiente;
