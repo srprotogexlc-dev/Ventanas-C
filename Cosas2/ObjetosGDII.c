@@ -595,7 +595,7 @@ RETLeerLista LeerNodo(
 
 
 
-U8 SobreescribirNodo(
+RETSobreesc SobreescribirNodo(
     LISTA_OBJ **LISTA_DE_OBJETOS,
     LISTA_OBJ NUEVO,
     size_t INDICE
@@ -603,7 +603,12 @@ U8 SobreescribirNodo(
     if (
         LISTA_DE_OBJETOS == NULL ||
         *LISTA_DE_OBJETOS == NULL
-    ) {return SobreescribirNodo_Error__LISTA_DE_OBJETOS__NULL;}
+    ) {
+        return (RETSobreesc){
+            .RET_FUNCION = SobreescribirNodo_Error__LISTA_DE_OBJETOS__NULL,
+            .NODO_ANTERIOR = {0}
+        };
+    }
 
     LISTA_OBJ *lo_p = *LISTA_DE_OBJETOS;
     size_t i = 0;
@@ -613,15 +618,28 @@ U8 SobreescribirNodo(
             lo_p = (LISTA_OBJ*)lo_p->Siguiente;
             ++i;
         } else {
-            return SobreescribirNodo_Error__Fin_De_La_Lista;
+            return (RETSobreesc){
+                .RET_FUNCION = SobreescribirNodo_Error__Fin_De_La_Lista,
+                .NODO_ANTERIOR = {0}
+            };
         }
     }
+
+    LISTA_OBJ NodoAnterior = {
+        .OBJETO = lo_p->OBJETO,
+        .Siguiente = NULL,
+        .TIPO = lo_p->TIPO,
+        .TIPO_OBJETO = lo_p->TIPO_OBJETO
+    };
 
     lo_p->OBJETO = NUEVO.OBJETO;
     lo_p->TIPO = NUEVO.TIPO;
     lo_p->TIPO_OBJETO = NUEVO.TIPO_OBJETO;
 
-    return 0;
+    return (RETSobreesc){
+        .RET_FUNCION = 0,
+        .NODO_ANTERIOR = NodoAnterior
+    };
 }
 
 
@@ -647,6 +665,9 @@ U8 InsertarNodo(
     LISTA_OBJ *lo_anterior = NULL;
     size_t i = 0;
 
+    // A -> B -> C -> NULL
+    // 0    1    2    3
+
     while (i < INDICE) {
         if (lo_p == NULL) {break;}
         if (lo_p->Siguiente != NULL) {
@@ -664,13 +685,19 @@ U8 InsertarNodo(
         return InsertarNodo_Error__HeapAlloc__NULL;
     }
     
-    lo->Siguiente = lo_p;
-    
-    if (lo_anterior != NULL) {
-        lo_anterior->Siguiente = lo;
+    if (retorno != InsertarNodo_ErrorNOFATAL__Fin_De_La_Lista) {
+        lo->Siguiente = lo_p;
+        
+        if (lo_anterior != NULL) {
+            lo_anterior->Siguiente = lo;
+        } else {
+            *LISTA_DE_OBJETOS = lo;
+        }
     } else {
-        *LISTA_DE_OBJETOS = lo;
+        lo_p->Siguiente = (void*)lo;
+        lo->Siguiente = NULL;
     }
+    
 
     lo->OBJETO = NUEVO.OBJETO;
     lo->TIPO = NUEVO.TIPO;
@@ -696,7 +723,6 @@ U8 EliminarNodo(
         return EliminarNodo_Error__GetProcessHeap__NULL;
     }
 
-    U8 retorno = 0;
     LISTA_OBJ *lo_p = *LISTA_DE_OBJETOS;
     LISTA_OBJ *lo_anterior = lo_p;
     LISTA_OBJ *lo_siguiente = NULL;
@@ -710,13 +736,33 @@ U8 EliminarNodo(
             lo_p = (LISTA_OBJ*)lo_p->Siguiente;
             ++i;
         } else {
-            retorno = EliminarNodo_ErrorNOFATAL__Fin_De_La_Lista;
-            break;
+            return EliminarNodo_Error__Fin_De_La_Lista;
         }
     }
 
     lo_siguiente = (LISTA_OBJ*)lo_p->Siguiente;
+    WINBOOL Err = TRUE;
+    if (
+        lo_p->TIPO_OBJETO == OBJETO_PINCEL ||
+        lo_p->TIPO_OBJETO == OBJETO_LAPIZ
+    ) {
+        if (lo_p->TIPO_OBJETO == OBJETO_PINCEL) {
+            if (lo_p->TIPO != TIPO_PINCEL_TRAMO_NULL) {
+                Err = DeleteObject((HGDIOBJ)lo_p->OBJETO);
+            }
+        } else {
+            if (lo_p->TIPO != TIPO_LAPIZ_NULL) {
+                Err = DeleteObject((HGDIOBJ)lo_p->OBJETO);
+            }
+        }
+    } else {
+        Err = DeleteObject((HGDIOBJ)lo_p->OBJETO);
+    }
     
+    if (Err == FALSE) {
+        return EliminarNodo_Error__DeleteObject;
+    }
+
     if (HeapFree(HeapProceso, 0, lo_p) == FALSE) {
         return EliminarNodo_Error__HeapFree;
     }
@@ -727,7 +773,7 @@ U8 EliminarNodo(
         *LISTA_DE_OBJETOS = lo_siguiente;
     }
 
-    return retorno;
+    return 0;
 }
 
 
@@ -753,15 +799,25 @@ U8 BorrarLista(
 
     while (1) {
         void *siguiente = lo_p->Siguiente;
+
+        Bool_t EsObjetoDelSistema = No;
+
+        if (
+            lo_p->TIPO_OBJETO == OBJETO_PINCEL &&
+            lo_p->TIPO == TIPO_PINCEL_TRAMO_NULL
+        ) {
+            EsObjetoDelSistema = Si;
+        }
+        else if (
+            lo_p->TIPO_OBJETO == OBJETO_LAPIZ &&
+            lo_p->TIPO == TIPO_LAPIZ_NULL
+        ) {
+            EsObjetoDelSistema = Si;
+        }
         
         /*- protege a manejadores cuyos objetos son 
         parte del sistema operativo -*/
-        if (
-            !(
-                (lo_p->TIPO_OBJETO == OBJETO_PINCEL || lo_p->TIPO_OBJETO == OBJETO_LAPIZ) &&
-                (lo_p->TIPO == TIPO_PINCEL_TRAMO_NULL || lo_p->TIPO == TIPO_LAPIZ_NULL)
-            )
-        ) {
+        if (EsObjetoDelSistema == No) {
             /*- protege cuando el programador coloque una lista 
             cuya lista fallo en una operación de borrado anterior,
             cuya operación fallida fue la liberacíon de memoria. -*/
