@@ -30,9 +30,11 @@
     #define POS_X_TITULO 20
     #define POS_Y_TITULO (ALTO_AREA_PANEL_SUP - 28)
     #define POS_X_MINIMIZAR_TXT (BOTON_MINIMIZAR_X+20)
-    #define POS_Y_MINIMIZAR_TXT 15
+    #define POS_Y_MINIMIZAR_TXT 6
     #define POS_X_CERRAR_TXT (BOTON_CERRAR_X+18)
-    #define POS_Y_CERRAR_TXT 18
+    #define POS_Y_CERRAR_TXT 14
+    #define ALTURA_TEXTO -18
+    #define ALTURA_SIMB -24
 
     #define ListaEstilo_PincelNull      0
     #define ListaEstilo_LapizNull       1
